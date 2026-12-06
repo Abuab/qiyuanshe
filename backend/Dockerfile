@@ -28,7 +28,9 @@ RUN npm prune --omit=dev
 FROM node:20-alpine AS production
 
 # 安装 curl（健康检查）、su-exec（启动脚本切换用户）、字体包（svg-captcha）和 tzdata（时区）
-RUN apk add --no-cache curl su-exec fontconfig ttf-dejavu tzdata
+# 切换到国内镜像源，避免直连 dl-cdn.alpinelinux.org 时拉取缓慢甚至卡住
+RUN sed -i 's#https\?://dl-cdn.alpinelinux.org#https://mirrors.cloud.tencent.com#g' /etc/apk/repositories && \
+    apk add --no-cache curl su-exec fontconfig ttf-dejavu tzdata
 
 # 设置工作目录
 WORKDIR /app
