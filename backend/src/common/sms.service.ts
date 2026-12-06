@@ -40,7 +40,15 @@ export class SmsService {
     const statuses = response?.SendStatusSet
     const first = Array.isArray(statuses) && statuses.length > 0 ? statuses[0] : null
     if (!first || first.Code !== 'Ok') {
-      throw new Error(`短信发送失败: ${first?.Message || '未知错误'}`)
+      const code = String(first?.Code || '')
+      const msg = String(first?.Message || '')
+      // 账户欠费 / 套餐包耗尽：属于平台侧资源问题，对外统一提示为服务暂不可用
+      if (/InsufficientBalance|Arrears/i.test(code) || /insufficient balance|arrears/i.test(msg)) {
+        this.logger.error(`[sms] 短信套餐包余额不足或欠费，请及时续费：code=${code} msg=${msg}`)
+        throw new ServiceUnavailableException('短信服务暂不可用，请稍后再试或联系客服')
+      }
+      this.logger.error(`[sms] 发送失败：code=${code} msg=${msg}`)
+      throw new ServiceUnavailableException('短信发送失败，请稍后重试')
     }
 
     this.logger.debug(`[sms] SendSms 返回: ${JSON.stringify(response)}`)
